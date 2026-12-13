@@ -54,6 +54,33 @@ Coverage varies by brand, series, region and catalogue edition. This initial sna
 
 Empty values mean not recorded or unknown, not zero or unavailable. The `chart_axes` records contain separate axes, not a grid of confirmed combinations. Some size numbers are transcribed from sampled or visually checked catalogue cells rather than explicit orderable SKUs. No current pricing is inferred.
 
+## Find exact sizes
+
+Run from the repository root with Python 3.10 or later. No dependencies are required.
+
+```sh
+python scripts/lookup.py --basis "Frame size" --width-mm 910 --height-mm 600
+```
+
+In v0.1.0 this returns two Suncoast Windows candidates, an awning window
+(`AU-006858`) and a sliding window (`AU-007025`). To save just the sliding window:
+
+```sh
+python scripts/lookup.py --basis "Frame size" --width-mm 910 --height-mm 600 \
+  --manufacturer "Suncoast Windows" --region QLD --series "QLD catalogue" \
+  --product-type "Sliding window" --configuration SF > candidates.csv
+```
+
+All five product filters are optional. Text matches are exact and case-sensitive.
+Copy the complete basis from `dimension_basis`, including any qualifiers.
+For example, `Frame size (as tabulated)` is distinct from `Frame size`.
+Width and height must be positive millimetre values and match numerically
+with no rounding or tolerance. Only `standard_size` rows qualify.
+
+CSV output keeps every column and matching row in catalogue order, including
+separate evidence for the same code. An empty result contains just the header.
+Check the source, restrictions and manufacturer availability before ordering.
+
 ## Read the CSV with Python
 
 Python 3.10+; no third-party dependencies required.
@@ -65,6 +92,7 @@ with open("data/Australian_Window_Manufacturer_Catalogue.csv",
           encoding="utf-8-sig", newline="") as file:
     for row in csv.DictReader(file):
         if (row["record_type"] == "standard_size"
+                and row["dimension_basis"] == "Overall reveal"
                 and row["manufacturer"] == "A&L Windows"
                 and row["width_mm"] == "1210"
                 and row["height_mm"] == "514"):
@@ -82,9 +110,10 @@ Run the lightweight structural validator:
 
 ```sh
 python scripts/validate.py
+python -m unittest discover -s tests
 ```
 
-The validator checks the data shape and source references, not live product availability or engineering suitability.
+The validator streams the catalogue and checks required fields, positive dimensions, unique IDs, source links and snapshot totals. It cannot confirm live product availability or engineering suitability.
 
 ## Licence and attribution
 
